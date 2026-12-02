@@ -89,3 +89,26 @@ Follow-up 3 (22 Nov 2026): `test_login_is_rate_limited_per_ip` is deterministic 
 | Real statements | not run (owner step, item 7) |
 | Test isolation fix | `test_real_senders_need_their_credentials[smtp]` failed because `SMTP_USERNAME`/`SMTP_PASSWORD` were set in the shell; `base_env` now clears every `Settings` field it does not set |
 | Unit + golden + regression | 427 passed, 1 skipped |
+
+## End-to-end audit and kill switch (28 Nov 2026)
+
+| Check | Result |
+|---|---|
+| Audit | `docs/e2e_audit.md`: 4 gaps found and fixed (kill switch missing; card-to-card routed as a card claim; merchant question asked for historical/relaxation findings; LLM fallback and polishing off only by an empty URL) |
+| Lint / format / types | ruff clean, mypy strict clean (169 files); frontend lint and tsc clean |
+| Unit + golden + regression | 443 passed, 1 skipped |
+| Integration (full suite, worker stopped) | 92 passed in 4 min 26 s |
+| Playwright full stack | 20 passed |
+| CI on main before this work | green (run 46036420257, incl. integration, production image build, e2e) |
+
+## Final check and multi-format upload (1-2 Dec 2026)
+
+| Check | Result |
+|---|---|
+| Lint / format / types | ruff clean (207 files), mypy strict clean (205 files); frontend lint and tsc clean; frontend build OK |
+| Unit + golden + regression | 530 passed, 1 skipped |
+| New unit tests | `test_tabular_formats.py`: 5 banks x CSV/XLS/XLSX, generic CSV in UTF-8 / UTF-8 BOM / UTF-16 (3 variants) / tab-separated, broken UTF-16 refused as `bad_encoding`, signed amount column, unsigned amount column does not reconcile, generic debit labels, missing balance column, 19 date formats, US dates not guessed, formula-like cells never amounts, XLSX formulas not evaluated, typed XLSX/XLS date and number cells, extension mapping, `.xlsm/.xltm/.xlsb/.exe` refused, macro content type, XLS VBA project, row limits, oversized files |
+| New integration tests | `test_upload_formats.py`: CSV/XLS/XLSX through the worker, UTF-16 CSV through the worker, broken encoding note, presign refuses bad or mismatched extensions, accepts a matching one |
+| Integration (108 tests) | all passed across the full run and re-runs; one isolation fix (see `docs/final_check.md`) |
+| Playwright full stack | NOT RUN: port 8000 used by another local project |
+| Details | `docs/final_check.md` |

@@ -25,3 +25,4 @@ Rules for running them:
 | 13 | M8 | Legal review of the privacy policy and terms pages (`frontend/messages/*.json`, `docs/privacy.md`) by a qualified lawyer before the pilot | manual | PENDING REVIEW |
 | 14 | M8 | Per-bank statement download steps in `/guide`: the owner checks each supported bank's own website and app and writes the menu path; no blogs or FAQs as source | manual | PENDING OWNER |
 | 15 | M8 | Finding explanations ("why") come from the engine in English only; Hindi versions need the native-speaker review in item 12 | manual | PENDING REVIEW |
+| 16 | Audit | Card-to-card narration words (CARD TO CARD, C2C, VISA DIRECT, MONEYSEND) that route POS/ECOM debits to Annex 2(a): check how card-to-card transfers appear on the real statements and add any missing word as a synthetic regression test | `backend/scripts/inspect_layout.py`-style aggregate count of matching rows on private files | PENDING REAL DATA |

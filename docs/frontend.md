@@ -26,7 +26,7 @@ The access token lives only in memory. The refresh token is an `HttpOnly`, `Secu
 
 A `SameSite=Strict` cookie is sent only when the page and the API are on the same *site* (same registrable domain). Locally this holds because both use `127.0.0.1` (ports do not count). This is also why the browser must use `127.0.0.1`, not `localhost`.
 
-In production the default host names do not work: `*.vercel.app` and `*.onrender.com` are on the Public Suffix List, so `vapas-xyz.vercel.app` and `vapas-api.onrender.com` are different sites and the refresh cookie would never be sent. Production therefore needs one custom domain, for example `app.<domain>` for the frontend and `api.<domain>` for the API. Steps are in `docs/needs_owner.md`.
+For the pilot there is no custom domain: the app and the API share the Vercel URL and `proxy.ts` forwards `/api/*` to Fly (`docs/deploy_runbook.md`, `docs/decisions_log.md` 2026-11-29). Calling the `*.fly.dev` API directly from the browser would not work for login: `*.vercel.app` and `*.fly.dev` are on the Public Suffix List, so they are different sites and the refresh cookie would never be sent.
 
 CORS on the API allows only `PUBLIC_APP_URL`, with credentials, for `GET`/`POST`/`DELETE` and the `Authorization` and `Content-Type` headers. The object store bucket allows browser `PUT` only from the same origin (`allow_browser_uploads`).
 

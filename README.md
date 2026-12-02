@@ -18,7 +18,7 @@ Demand is **not yet validated**: no real statements have been analysed and no pi
 
 ## How it works
 
-1. The user downloads a statement (PDF, CSV or Excel) from their bank and uploads it. The file goes straight to object storage through a short-lived presigned URL bound to its size and type; it is deleted within an hour of being read.
+1. The user downloads a statement (PDF, CSV, XLS or XLSX, up to 10 MB) from their bank and uploads it. CSV may be UTF-8, UTF-8 with BOM, UTF-16 or Windows-1252; spreadsheet formulas are read as text and never evaluated; macro files (`.xlsm`) are refused. The file goes straight to object storage through a short-lived presigned URL bound to its size and type; it is deleted within an hour of being read.
 2. A worker parses the statement (bank layouts for SBI, HDFC, ICICI, Axis, Kotak; an optional local-model fallback for unknown layouts that only ever sees redacted text) and checks the running balance row by row.
 3. Rules classify each transaction (UPI, IMPS, NEFT, ATM, card, NACH, AePS, charges, merchant refunds) and extract UTR/RRN references.
 4. The detector pairs debits with reversals (reference first, then amount, time window and counterparty, as an optimal assignment so no reversal is used twice), and applies the verified rule for the transaction's date:
