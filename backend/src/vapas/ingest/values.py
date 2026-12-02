@@ -9,6 +9,7 @@ PLAIN_NUMBER = re.compile(r"\d+(\.\d{1,2})?")
 CREDIT_SUFFIX = re.compile(r"(?i)\(?\s*cr\.?\s*\)?$")
 DEBIT_SUFFIX = re.compile(r"(?i)\(?\s*dr\.?\s*\)?$")
 SPACES = re.compile(r"\s+")
+TIME_SUFFIX = re.compile(r"(?i)[ T]\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?( ?[ap]m)?$")
 
 
 class InvalidAmountError(ValueError):
@@ -44,7 +45,7 @@ def parse_amount(text: str) -> int | None:
 
 
 def parse_date(text: str, formats: Sequence[str]) -> date | None:
-    value = SPACES.sub(" ", text.strip())
+    value = TIME_SUFFIX.sub("", SPACES.sub(" ", text.strip()))
     if not value or not value[0].isdigit():
         return None
     for date_format in formats:

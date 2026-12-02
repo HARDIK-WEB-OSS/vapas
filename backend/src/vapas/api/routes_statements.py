@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from vapas.auth.deps import CurrentUser, CurrentUserDep, IntakeOpen, ServicesDep
 from vapas.auth.passwords import MAX_PASSWORD_LENGTH
@@ -14,7 +14,7 @@ from vapas.db import repo
 from vapas.db import statements as store
 from vapas.ingest.model import FileKind
 from vapas.security.ratelimit import UPLOADS_PER_USER
-from vapas.security.upload_guard import MAX_UPLOAD_BYTES
+from vapas.security.upload_guard import MAX_UPLOAD_BYTES, UploadRejectedError, kind_for_file_name
 from vapas.security.user_keys import stash_pdf_password, user_cipher
 from vapas.services import Services
 from vapas.storage.object_store import PRESIGN_EXPIRY_SECONDS, object_size, presign_upload, raw_key
@@ -47,6 +47,16 @@ ANALYSIS_NOTES = {
     "file_missing": "The uploaded file was no longer available. Please upload it again.",
     "hash_mismatch": "The uploaded file did not match what your browser sent. Please upload it again.",
     "processing_failed": "This statement could not be processed. Please upload it again.",
+    "macros_not_allowed": "Files with macros are not accepted. Upload the statement as PDF, CSV, XLS or XLSX.",
+    "bad_encoding": "The text in this file could not be read. Export it again as CSV (UTF-8) or as Excel.",
+    "too_many_rows": "This file has too many rows. Download a shorter period (12 months or less).",
+    "too_large": "The file is larger than 10 MB. Download a shorter period.",
+    "too_large_uncompressed": "This spreadsheet is too large once opened. Download a shorter period.",
+    "too_many_pages": "This PDF has too many pages. Download a shorter period.",
+    "type_mismatch": "The file content does not match its type. Upload the file exactly as your bank gave it.",
+    "unsupported_type": "This file type is not supported. Upload a PDF, CSV, XLS or XLSX statement.",
+    "active_content": "This PDF contains active content and was not opened. Download it again from your bank.",
+    "parse_failed": "This file could not be read. Download it again or try another format (PDF, CSV or Excel).",
 }
 
 router = APIRouter(prefix="/statements", tags=["statements"])
@@ -56,6 +66,19 @@ class PresignIn(BaseModel):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     size_bytes: int = Field(gt=0, le=MAX_UPLOAD_BYTES)
     file_kind: FileKind
+    file_name: str | None = Field(default=None, min_length=1, max_length=255)
+
+    @model_validator(mode="after")
+    def extension_matches_kind(self) -> "PresignIn":
+        if self.file_name is None:
+            return self
+        try:
+            kind = kind_for_file_name(self.file_name)
+        except UploadRejectedError as error:
+            raise ValueError(error.code) from error
+        if kind is not self.file_kind:
+            raise ValueError("type_mismatch")
+        return self
 
 
 class PresignOut(BaseModel):

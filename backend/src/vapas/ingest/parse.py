@@ -106,6 +106,8 @@ def parse_document(
         return parse_pdf(data, password, extra_layouts)
     try:
         grid = GRID_READERS[kind](data)
+    except ParseError:
+        raise
     except Exception as error:
         raise ParseError(f"{kind.value} file could not be read") from error
     return parse_grid(grid, extra_layouts)

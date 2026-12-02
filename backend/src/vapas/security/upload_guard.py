@@ -1,13 +1,14 @@
 import io
 import zipfile
+from pathlib import PurePosixPath
 from typing import Any
 
 from vapas.ingest.model import FileKind
-from vapas.ingest.tabular import decode_text, is_xlsx
+from vapas.ingest.tabular import MAX_GRID_ROWS, UndecodableTextError, decode_text, is_xlsx, utf16_encoding
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 60
-MAX_TEXT_ROWS = 20_000
+MAX_TEXT_ROWS = MAX_GRID_ROWS
 MAX_XLSX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 MAX_XLSX_ENTRIES = 200
 PDF_MAGIC = b"%PDF-"
@@ -17,12 +18,32 @@ ACTIVE_PDF_MARKERS = (b"/JavaScript", b"/JS ", b"/JS(", b"/JS<", b"/Launch", b"/
 DANGEROUS_ACTIONS = ("/JavaScript", "/Launch")
 ACTIVE_NAME_TREES = ("/JavaScript", "/EmbeddedFiles")
 MACRO_PARTS = ("xl/vbaProject.bin", "xl/macrosheets/")
+MACRO_CONTENT_TYPE = b"macroEnabled"
+XLS_MACRO_MARKERS = ("_VBA_PROJECT".encode("utf-16-le"), "_VBA_PROJECT_CUR".encode("utf-16-le"))
+EXTENSION_KINDS = {
+    ".pdf": FileKind.PDF,
+    ".csv": FileKind.CSV,
+    ".txt": FileKind.CSV,
+    ".xls": FileKind.XLS,
+    ".xlsx": FileKind.XLSX,
+}
+MACRO_EXTENSIONS = frozenset({".xlsm", ".xltm", ".xlam", ".xla"})
 
 
 class UploadRejectedError(ValueError):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+def kind_for_file_name(name: str) -> FileKind:
+    suffix = PurePosixPath(name.replace("\\", "/")).suffix.lower()
+    if suffix in MACRO_EXTENSIONS:
+        raise UploadRejectedError("macros_not_allowed")
+    kind = EXTENSION_KINDS.get(suffix)
+    if kind is None:
+        raise UploadRejectedError("unsupported_extension")
+    return kind
 
 
 def sniff_kind(data: bytes) -> FileKind | None:
@@ -32,6 +53,8 @@ def sniff_kind(data: bytes) -> FileKind | None:
         return FileKind.XLS
     if data.startswith(ZIP_MAGIC):
         return FileKind.XLSX if is_xlsx(data) else None
+    if utf16_encoding(data) is not None:
+        return FileKind.CSV
     if b"\x00" in data[:4096]:
         return None
     return FileKind.CSV
@@ -46,6 +69,17 @@ def _check_xlsx(data: bytes) -> None:
             raise UploadRejectedError("too_large_uncompressed")
         if any(e.filename.startswith(MACRO_PARTS) for e in entries):
             raise UploadRejectedError("macros_not_allowed")
+        if MACRO_CONTENT_TYPE in archive.read("[Content_Types].xml"):
+            raise UploadRejectedError("macros_not_allowed")
+
+
+def _check_text(data: bytes) -> None:
+    try:
+        text = decode_text(data)
+    except UndecodableTextError as error:
+        raise UploadRejectedError("bad_encoding") from error
+    if text.count("\n") > MAX_TEXT_ROWS:
+        raise UploadRejectedError("too_many_rows")
 
 
 def check_upload(data: bytes, declared: FileKind) -> FileKind:
@@ -62,8 +96,10 @@ def check_upload(data: bytes, declared: FileKind) -> FileKind:
         raise UploadRejectedError("active_content")
     if kind is FileKind.XLSX:
         _check_xlsx(data)
-    if kind is FileKind.CSV and decode_text(data).count("\n") > MAX_TEXT_ROWS:
-        raise UploadRejectedError("too_many_rows")
+    if kind is FileKind.XLS and any(marker in data for marker in XLS_MACRO_MARKERS):
+        raise UploadRejectedError("macros_not_allowed")
+    if kind is FileKind.CSV:
+        _check_text(data)
     return kind
 
 

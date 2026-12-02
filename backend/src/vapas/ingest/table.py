@@ -59,9 +59,11 @@ def _direction_of(text: str) -> Direction | None:
 def _amounts(cells: Sequence[str], cmap: ColumnMap) -> tuple[Direction, int] | None:
     if Field.AMOUNT in cmap.columns:
         amount = parse_amount(cmap.cell(cells, Field.AMOUNT))
-        direction = _direction_of(cmap.cell(cells, Field.DIRECTION))
         if amount is None or amount == 0:
             return None
+        if Field.DIRECTION not in cmap.columns:
+            return (Direction.DEBIT if amount < 0 else Direction.CREDIT), abs(amount)
+        direction = _direction_of(cmap.cell(cells, Field.DIRECTION))
         if direction is None:
             raise InvalidAmountError("amount without a debit/credit marker")
         return direction, abs(amount)

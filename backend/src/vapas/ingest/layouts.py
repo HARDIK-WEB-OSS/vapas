@@ -17,7 +17,14 @@ COMMON_DATE_FORMATS = (
     "%d-%b-%y",
     "%d %b %y",
     "%d.%m.%Y",
+    "%d.%m.%y",
     "%Y-%m-%d",
+    "%Y/%m/%d",
+    "%d/%b/%Y",
+    "%d/%b/%y",
+    "%d %B %Y",
+    "%d-%B-%Y",
+    "%d %b, %Y",
 )
 
 
@@ -48,7 +55,7 @@ class Layout:
 
 
 def is_complete(fields: set[Field]) -> bool:
-    has_amounts = {Field.DEBIT, Field.CREDIT} <= fields or {Field.AMOUNT, Field.DIRECTION} <= fields
+    has_amounts = {Field.DEBIT, Field.CREDIT} <= fields or Field.AMOUNT in fields
     return {Field.DATE, Field.NARRATION, Field.BALANCE} <= fields and has_amounts
 
 
@@ -144,15 +151,42 @@ GENERIC = Layout(
     bank_code="UNKNOWN",
     signatures=(),
     aliases={
-        Field.DATE: _union(Field.DATE, "Txn Date", "Post Date", "Transaction Date", "Tran Date", "Date"),
-        Field.VALUE_DATE: _union(Field.VALUE_DATE),
-        Field.NARRATION: _union(Field.NARRATION, "Particulars", "Remarks", "Transaction Details", "Details"),
-        Field.REF: _union(Field.REF, "Ref No", "Reference No", "Cheque No.", "Chq No.", "UTR"),
-        Field.DEBIT: _union(Field.DEBIT, "Withdrawals", "Debit Amount", "Debits"),
-        Field.CREDIT: _union(Field.CREDIT, "Deposits", "Credit Amount", "Credits"),
-        Field.AMOUNT: ("Amount", "Transaction Amount", "Amount (INR)"),
-        Field.DIRECTION: ("Dr/Cr", "Cr/Dr", "Type", "Debit/Credit"),
-        Field.BALANCE: _union(Field.BALANCE, "Available Balance", "Running Balance"),
+        Field.DATE: _union(
+            Field.DATE,
+            "Txn Date",
+            "Post Date",
+            "Posting Date",
+            "Transaction Date",
+            "Tran Date",
+            "Date",
+            "Txn Posted Date",
+        ),
+        Field.VALUE_DATE: _union(Field.VALUE_DATE, "Value Dt.", "Val Date"),
+        Field.NARRATION: _union(
+            Field.NARRATION,
+            "Particulars",
+            "Remarks",
+            "Transaction Details",
+            "Transaction Description",
+            "Transaction Particulars",
+            "Txn Remarks",
+            "Details",
+            "Narrative",
+        ),
+        Field.REF: _union(
+            Field.REF, "Ref No", "Reference No", "Reference Number", "Cheque No.", "Chq No.", "UTR", "UTR Number"
+        ),
+        Field.DEBIT: _union(
+            Field.DEBIT, "Withdrawals", "Withdrawal", "Withdrawal Amt", "Debit Amount", "Debits", "Dr Amount", "Dr"
+        ),
+        Field.CREDIT: _union(
+            Field.CREDIT, "Deposits", "Deposit", "Deposit Amt", "Credit Amount", "Credits", "Cr Amount", "Cr"
+        ),
+        Field.AMOUNT: ("Amount", "Transaction Amount", "Amount (INR)", "Txn Amount", "Amount (Rs.)"),
+        Field.DIRECTION: ("Dr/Cr", "Cr/Dr", "Type", "Debit/Credit", "Txn Type", "Transaction Type"),
+        Field.BALANCE: _union(
+            Field.BALANCE, "Available Balance", "Running Balance", "Balance Amount", "Closing Balance", "Balance (INR)"
+        ),
     },
 )
 
