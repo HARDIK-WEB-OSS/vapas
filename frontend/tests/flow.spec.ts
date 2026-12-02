@@ -79,7 +79,7 @@ test("signup, upload a synthetic statement, see the claim, create a complaint an
   await expect(page.getByTestId("accepted-formats")).toContainText("10 MB");
   await page.getByLabel(/Statement file/).setInputFiles({ name: "statement.xlsm", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
   await page.getByRole("button", { name: "Upload and analyse" }).click();
-  await expect(page.getByText("Files with macros (.xlsm) are not accepted.")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Files with macros (.xlsm) are not accepted." })).toBeVisible();
   await page.getByLabel(/Statement file/).setInputFiles({ name: "statement.csv", mimeType: "text/csv", buffer: syntheticStatement() });
   await expect(page.getByTestId("detected-format")).toHaveText("Detected format: CSV");
   await page.getByRole("button", { name: "Upload and analyse" }).click();

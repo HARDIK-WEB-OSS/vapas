@@ -11,7 +11,7 @@ Local machine, synthetic data only. Integration suite run with the compose worke
 | Unit + golden + regression | PASS: 530 passed, 1 skipped (Windows symlink test) |
 | Integration, full suite (108 tests) | PASS after a fix: first run 91 passed, 17 failed/errored. Re-run of the 4 affected files: rls_isolation, ratelimit, signup_email_checks 31 passed (environmental, no code change); `test_sweeper_deletes_stale_raw_files_and_expires_unconfirmed_uploads` failed for real (see Fixes); after the fix statement_pipeline + upload_formats + hardening 26 passed |
 | Frontend lint / tsc / build | PASS / PASS / PASS |
-| Playwright full stack (real API + worker) | NOT RUN: port 8000 is used by another local project; flow extended (question, export, delete, `.xlsm` refusal) but not yet executed |
+| Playwright full stack (real API + worker) | PASS: 20 passed (API on port 8010 via `E2E_API_PORT`, since 8000 is used by another local project). First run failed in the new `.xlsm` step: the error text also appears in the accepted-formats line (strict-mode match on 2 elements); the step now checks the error alert |
 
 ## Modules
 
@@ -50,7 +50,7 @@ Local machine, synthetic data only. Integration suite run with the compose worke
 | case -> reminders | PASS | `test_worker_ticks_cases_and_sends_reminders` |
 | account -> export | PASS | export tests |
 | account -> delete | PASS | `test_delete_account.py` |
-| whole chain in a browser | NOT RUN | Playwright blocked by port 8000 |
+| whole chain in a browser (signup -> verify -> consent -> upload -> parse -> findings -> question -> case -> letter -> approve -> export -> delete) | PASS | `frontend/tests/flow.spec.ts` |
 
 ## Fixes in this check
 

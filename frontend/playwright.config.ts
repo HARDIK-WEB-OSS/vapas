@@ -6,7 +6,9 @@ const port = fullStack ? 3000 : devServer ? 3200 : 3100;
 const serverScript = devServer ? "dev" : "start";
 
 const E2E_PROXY_SECRET = "e2e-only-proxy-secret-0123456789abcdef";
-const proxyEnv: Record<string, string> = { VAPAS_API_ORIGIN: "http://127.0.0.1:8000", VAPAS_PROXY_SECRET: E2E_PROXY_SECRET };
+const apiPort = process.env.E2E_API_PORT ?? "8000";
+const apiOrigin = `http://127.0.0.1:${apiPort}`;
+const proxyEnv: Record<string, string> = { VAPAS_API_ORIGIN: apiOrigin, VAPAS_PROXY_SECRET: E2E_PROXY_SECRET };
 const noEnv: Record<string, string> = {};
 
 const frontend = {
@@ -19,8 +21,8 @@ const frontend = {
 
 const backend = {
   command: "node tests/e2e-backend.mjs",
-  env: { E2E_PROXY_SECRET },
-  url: "http://127.0.0.1:8000/ready",
+  env: { E2E_PROXY_SECRET, E2E_API_PORT: apiPort },
+  url: `${apiOrigin}/ready`,
   reuseExistingServer: false,
   timeout: 180_000,
 };

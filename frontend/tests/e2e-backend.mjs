@@ -24,7 +24,7 @@ if (workerUrl === appUrl) throw new Error("could not derive the worker database 
 const shared = { ...process.env, MAIL_BACKEND: "capture", EMAIL_MX_CHECK: "false", MAIL_OUTBOX_DIR: outbox, PUBLIC_APP_URL: "http://127.0.0.1:3000", PROXY_SHARED_SECRET: process.env.E2E_PROXY_SECRET, CLIENT_IP_HEADER: "X-Vapas-Client-IP", REFRESH_COOKIE_PATH: "/api/auth" };
 if (!shared.PROXY_SHARED_SECRET) throw new Error("E2E_PROXY_SECRET is not set");
 const children = [
-  spawn("uv", ["run", "uvicorn", "--factory", "vapas.main:create_app", "--host", "127.0.0.1", "--port", "8000"], {
+  spawn("uv", ["run", "uvicorn", "--factory", "vapas.main:create_app", "--host", "127.0.0.1", "--port", process.env.E2E_API_PORT ?? "8000"], {
     cwd: backendDir,
     env: shared,
     stdio: "inherit",

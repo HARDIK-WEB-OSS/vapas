@@ -110,5 +110,5 @@ Follow-up 3 (22 Nov 2026): `test_login_is_rate_limited_per_ip` is deterministic 
 | New unit tests | `test_tabular_formats.py`: 5 banks x CSV/XLS/XLSX, generic CSV in UTF-8 / UTF-8 BOM / UTF-16 (3 variants) / tab-separated, broken UTF-16 refused as `bad_encoding`, signed amount column, unsigned amount column does not reconcile, generic debit labels, missing balance column, 19 date formats, US dates not guessed, formula-like cells never amounts, XLSX formulas not evaluated, typed XLSX/XLS date and number cells, extension mapping, `.xlsm/.xltm/.xlsb/.exe` refused, macro content type, XLS VBA project, row limits, oversized files |
 | New integration tests | `test_upload_formats.py`: CSV/XLS/XLSX through the worker, UTF-16 CSV through the worker, broken encoding note, presign refuses bad or mismatched extensions, accepts a matching one |
 | Integration (108 tests) | all passed across the full run and re-runs; one isolation fix (see `docs/final_check.md`) |
-| Playwright full stack | NOT RUN: port 8000 used by another local project |
+| Playwright full stack | 20 passed on API port 8010 (`E2E_API_PORT`); fixed an ambiguous locator in the new `.xlsm` step that failed CI e2e |
 | Details | `docs/final_check.md` |
