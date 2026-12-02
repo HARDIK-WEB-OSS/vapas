@@ -24,6 +24,7 @@ from vapas.llm_gateway.gateway import LlmGateway
 from vapas.mail.sender import CapturingEmailSender
 from vapas.main import create_app
 from vapas.privacy.notices import CURRENT_NOTICE_VERSION
+from vapas.storage.object_store import create_s3_client, delete_keys
 
 TEST_REDIS_DB = 15
 PASSWORD = "statement-audit-2026"
@@ -71,6 +72,15 @@ def clean_state(live_settings: Settings) -> None:
         "TRUNCATE users, invite_codes, audit_log, analytics_events, rule_versions RESTART IDENTITY CASCADE",
     )
     Redis.from_url(live_settings.redis_url.get_secret_value()).flushdb()
+    empty_raw_bucket(live_settings)
+
+
+def empty_raw_bucket(settings: Settings) -> None:
+    s3 = create_s3_client(settings)
+    pages = s3.get_paginator("list_objects_v2").paginate(Bucket=settings.s3_bucket_raw)
+    keys = [item["Key"] for page in pages for item in page.get("Contents", [])]
+    if keys:
+        delete_keys(s3, settings.s3_bucket_raw, keys)
 
 
 @pytest.fixture
