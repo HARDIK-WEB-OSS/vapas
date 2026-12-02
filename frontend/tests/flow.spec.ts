@@ -21,6 +21,7 @@ function syntheticStatement(): Buffer {
     [start, "ATM WDL/412345678901/PUNE", 2000, 0],
     [later(12), "REV ATM WDL 412345678901 PUNE", 0, 2000],
     [later(20), "UPI/398765432109/RAMESH KUMAR/OKAXIS", 350, 0],
+    [later(30), "ATM WDL FAILED NOT DISPENSED 487654321098 NASHIK", 1500, 0],
   ];
   let balance = 50000;
   const lines = ["State Bank of India", "Txn Date,Value Date,Description,Ref No./Cheque No.,Debit,Credit,Balance"];
@@ -74,13 +75,22 @@ test("signup, upload a synthetic statement, see the claim, create a complaint an
   await expect(page.getByTestId("impact")).toBeVisible();
 
   await page.getByRole("navigation").getByRole("link", { name: "Upload" }).click();
+  await expect(page.getByTestId("accepted-formats")).toContainText("PDF, CSV, XLS, XLSX");
+  await expect(page.getByTestId("accepted-formats")).toContainText("10 MB");
+  await page.getByLabel(/Statement file/).setInputFiles({ name: "statement.xlsm", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
+  await page.getByRole("button", { name: "Upload and analyse" }).click();
+  await expect(page.getByText("Files with macros (.xlsm) are not accepted.")).toBeVisible();
   await page.getByLabel(/Statement file/).setInputFiles({ name: "statement.csv", mimeType: "text/csv", buffer: syntheticStatement() });
+  await expect(page.getByTestId("detected-format")).toHaveText("Detected format: CSV");
   await page.getByRole("button", { name: "Upload and analyse" }).click();
   await expect(page).toHaveURL(/\/en\/statements/);
   await expect(page.getByTestId("statement-status").first()).toHaveText("Analysed", { timeout: 90_000 });
 
   await page.goto("/en/findings");
   await expect(page.getByRole("heading", { name: /Money owed/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Did this payment fail (the shop or person did not get the money)?")).toBeVisible();
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await expect(page.getByText("Did this payment fail (the shop or person did not get the money)?")).toHaveCount(0);
   await expect(page.getByTestId("amount-owed").first()).toHaveText("₹700");
   await page.getByRole("button", { name: "Looks right" }).first().click();
   await expect(page.getByText("You marked this as right.").first()).toBeVisible();
@@ -107,4 +117,21 @@ test("signup, upload a synthetic statement, see the claim, create a complaint an
 
   await page.goto("/en/dashboard");
   await expect(page.getByTestId("impact")).toContainText("₹700");
+
+  await page.goto("/en/settings");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  const exported = JSON.parse(readFileSync(await (await downloadPromise).path(), "utf-8")) as Record<string, unknown[]>;
+  expect(exported.findings.length).toBeGreaterThan(0);
+  expect(exported.cases.length).toBe(1);
+  expect(JSON.stringify(exported)).not.toContain(PASSWORD);
+
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("Your account and data are deleted.")).toBeVisible();
+  await page.goto("/en/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).not.toHaveURL(/\/en\/dashboard$/);
 });

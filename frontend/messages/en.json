@@ -71,7 +71,8 @@
     "date_in_future": "That date is in the future.",
     "date_order": "These dates are in the wrong order.",
     "invalid_state": "This step is not possible right now.",
-    "guardrails": "The letter failed a safety check. Please draft it again."
+    "guardrails": "The letter failed a safety check. Please draft it again.",
+    "file_macros": "Files with macros (.xlsm) are not accepted. Download the statement again as PDF, CSV, XLS or XLSX."
   },
   "landing": {
     "title": "Did your bank refund a failed payment late? It may owe you ₹100 for every day of delay.",
@@ -146,7 +147,16 @@
     "banksTitle": "Supported banks",
     "bankNote": "Menu names change from time to time and differ between the website and the app. If you cannot find the statement option, ask your bank's official customer care.",
     "otherBanks": "Other banks: you can still upload. VAPAS will tell you if it cannot read the layout.",
-    "start": "Upload a statement"
+    "start": "Upload a statement",
+    "formatsTitle": "Downloading as CSV or Excel",
+    "formatSteps": [
+      "On the account statement page, choose the period (the last 12 months).",
+      "Look for the format or \"download as\" choice. Pick Excel (XLS or XLSX) or CSV (sometimes called delimited or text). PDF also works.",
+      "Upload the file exactly as downloaded. Do not open and save it again in Excel first: saving again can change dates and amounts.",
+      "If the download is a .zip file, extract it first. Files with macros (.xlsm) are not accepted."
+    ],
+    "formatsByBank": "Formats VAPAS can read for each bank",
+    "formatsTested": "Tested on synthetic statements only. Real bank files can differ; if yours is not read, VAPAS tells you and you can try another format."
   },
   "dashboard": {
     "title": "Your summary",
@@ -179,7 +189,10 @@
     "hashing": "Preparing…",
     "uploading": "Uploading…",
     "duplicate": "You already uploaded this file. Showing its status.",
-    "guide": "How to download your statement"
+    "guide": "How to download your statement",
+    "formats": "Accepted formats: PDF, CSV, XLS, XLSX. Maximum size 10 MB. Excel files with macros (.xlsm) are not accepted.",
+    "detected": "Detected format: {format}",
+    "sheetNote": "CSV and Excel files need no password. Upload the file exactly as your bank gave it."
   },
   "statements": {
     "title": "Your statements",

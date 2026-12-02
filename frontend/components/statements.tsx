@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Page, Protected } from "@/components/shell";
 import { Button, Card, ErrorMessage, errorCode, Field, Loading, Notice, PageTitle } from "@/components/ui";
@@ -17,11 +17,23 @@ import { useLoad } from "@/lib/use-load";
 const MAX_BYTES = 10 * 1024 * 1024;
 const POLL_MS = 3000;
 const BUSY_STATUSES = new Set(["queued", "parsing"]);
-const KINDS: Record<string, FileKind> = { pdf: "pdf", csv: "csv", xls: "xls", xlsx: "xlsx" };
+const KINDS: Record<string, FileKind> = { pdf: "pdf", csv: "csv", txt: "csv", xls: "xls", xlsx: "xlsx" };
+const MACRO_EXTENSIONS = new Set(["xlsm", "xltm", "xlam", "xla"]);
+const ACCEPT = ".pdf,.csv,.txt,.xls,.xlsx";
+
+function extensionOf(file: File): string {
+  return file.name.includes(".") ? (file.name.split(".").pop()?.toLowerCase() ?? "") : "";
+}
 
 function kindOf(file: File): FileKind | null {
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return KINDS[extension] ?? null;
+  return KINDS[extensionOf(file)] ?? null;
+}
+
+function fileProblem(file: File): string | null {
+  if (MACRO_EXTENSIONS.has(extensionOf(file))) return "file_macros";
+  if (!kindOf(file)) return "file_type";
+  if (file.size > MAX_BYTES) return "file_too_large";
+  return null;
 }
 
 async function sha256Hex(file: File): Promise<string> {
@@ -56,6 +68,13 @@ function UploadForm() {
   const router = useRouter();
   const [phase, setPhase] = useState<"idle" | "hashing" | "uploading">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [detected, setDetected] = useState<FileKind | null>(null);
+
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    setDetected(file ? kindOf(file) : null);
+    setError(file ? fileProblem(file) : null);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,15 +84,15 @@ function UploadForm() {
     const password = String(form.get("password") ?? "");
     setError(null);
     if (!(file instanceof File) || file.size === 0) return;
+    const problem = fileProblem(file);
     const kind = kindOf(file);
-    if (!kind) return setError("file_type");
-    if (file.size > MAX_BYTES) return setError("file_too_large");
+    if (problem || !kind) return setError(problem ?? "file_type");
     try {
       setPhase("hashing");
       const sha256 = await sha256Hex(file);
       const presign = await api<PresignOut>("/statements/presign", {
         method: "POST",
-        body: { sha256, size_bytes: file.size, file_kind: kind },
+        body: { sha256, size_bytes: file.size, file_kind: kind, file_name: file.name },
       });
       if (!presign.duplicate && presign.upload_url) {
         setPhase("uploading");
@@ -84,6 +103,7 @@ function UploadForm() {
         });
       }
       formElement.reset();
+      setDetected(null);
       router.push(pathFor(lang, presign.duplicate ? "/statements?duplicate=1" : "/statements"));
     } catch (problem) {
       setError(errorCode(problem));
@@ -94,8 +114,20 @@ function UploadForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field label={t.upload.file} name="file" type="file" accept=".pdf,.csv,.xls,.xlsx" required />
-      <Field label={t.upload.password} name="password" type="password" autoComplete="off" hint={t.upload.passwordNote} />
+      <p data-testid="accepted-formats" className="text-sm text-muted">
+        {t.upload.formats}
+      </p>
+      <Field label={t.upload.file} name="file" type="file" accept={ACCEPT} onChange={choose} required />
+      {detected ? (
+        <p data-testid="detected-format" className="text-sm">
+          {fill(t.upload.detected, { format: detected.toUpperCase() })}
+        </p>
+      ) : null}
+      {detected === "pdf" || detected === null ? (
+        <Field label={t.upload.password} name="password" type="password" autoComplete="off" hint={t.upload.passwordNote} />
+      ) : (
+        <p className="text-sm text-muted">{t.upload.sheetNote}</p>
+      )}
       <ErrorMessage code={error} />
       <Button type="submit" disabled={phase !== "idle"}>
         {phase === "hashing" ? t.upload.hashing : phase === "uploading" ? t.upload.uploading : t.upload.button}
