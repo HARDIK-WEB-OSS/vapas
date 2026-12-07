@@ -28,3 +28,10 @@ export function rupeesToPaise(value: string): number | null {
   const [rupees, fraction = ""] = cleaned.split(".");
   return Number(rupees) * 100 + Number(fraction.padEnd(2, "0"));
 }
+
+export function dateParts(iso: string, lang: Locale): { day: string; month: string; year: string } {
+  const value = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  const locale = lang === "hi" ? "hi-IN" : "en-IN";
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(value);
+  return { day: part({ day: "numeric" }), month: part({ month: "short" }), year: part({ year: "numeric" }) };
+}

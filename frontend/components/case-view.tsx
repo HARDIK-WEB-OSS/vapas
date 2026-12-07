@@ -5,7 +5,7 @@ import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 
 import { bankName, Countdown } from "@/components/cases";
 import { Page, Protected } from "@/components/shell";
-import { Button, Card, Check, ErrorMessage, errorCode, Field, Loading, Notice, PageTitle, YesNo } from "@/components/ui";
+import { Button, Card, Check, ErrorMessage, errorCode, ErrorState, Field, Loading, Notice, PageTitle, YesNo } from "@/components/ui";
 import { api, apiBlob } from "@/lib/api";
 import { day, money, rupeesToPaise, todayIst } from "@/lib/format";
 import { useI18n } from "@/lib/i18n-client";
@@ -271,7 +271,7 @@ function CaseBody({ id }: { id: string }) {
     }
   }
 
-  if (detail.error) return <ErrorMessage code={detail.error} />;
+  if (detail.error && !detail.data) return <ErrorState code={detail.error} onRetry={detail.reload} />;
   const data = detail.data;
   if (!data) return <Loading />;
   const state = data.state;

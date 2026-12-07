@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback } from "react";
 
 import { Page, Protected } from "@/components/shell";
-import { Card, ErrorMessage, Loading, PageTitle } from "@/components/ui";
+import { Card, EmptyState, ErrorState, Loading, PageTitle, StatusPill } from "@/components/ui";
 import { api } from "@/lib/api";
 import { day } from "@/lib/format";
 import { useI18n } from "@/lib/i18n-client";
@@ -45,13 +45,15 @@ function CaseCard({ summary }: { summary: CaseSummary }) {
     <Card className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{bankName(summary.bank_code)}</h2>
-        <span className="rounded-full bg-surface-strong px-3 py-1 text-sm">{t.cases.state[summary.state]}</span>
+        <StatusPill tone={summary.state === "resolved" || summary.state === "closed" ? "brand" : summary.state === "expired" ? "danger" : summary.state === "draft" ? "neutral" : "warn"}>
+          {t.cases.state[summary.state]}
+        </StatusPill>
       </div>
       <p className="text-sm text-muted">
         {fill(t.cases.findingsCount, { count: summary.finding_ids.length })} · {day(summary.created_at)}
       </p>
       <Countdown summary={summary} />
-      <Link href={pathFor(lang, `/cases/${summary.id}`)} className="self-start underline">
+      <Link href={pathFor(lang, `/cases/${summary.id}`)} className="self-start font-medium text-brand underline-offset-4 hover:underline">
         {t.cases.open}
       </Link>
     </Card>
@@ -59,11 +61,13 @@ function CaseCard({ summary }: { summary: CaseSummary }) {
 }
 
 function CaseList() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const cases = useLoad(useCallback(() => api<CaseSummary[]>("/cases"), []));
-  if (cases.error) return <ErrorMessage code={cases.error} />;
+  if (cases.error && !cases.data) return <ErrorState code={cases.error} onRetry={cases.reload} />;
   if (!cases.data) return <Loading />;
-  if (cases.data.length === 0) return <p>{t.cases.empty}</p>;
+  if (cases.data.length === 0) {
+    return <EmptyState title={t.cases.title} body={t.cases.empty} action={{ href: pathFor(lang, "/dashboard"), label: t.home.issues }} />;
+  }
   return (
     <div className="flex flex-col gap-4">
       {cases.data.map((summary) => (

@@ -1,20 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f7f5;
-  --foreground: #14201b;
+  --background: #f5f5f1;
+  --foreground: #15211c;
   --surface: #ffffff;
-  --surface-strong: #eef1ee;
-  --line: #c9d1cc;
-  --muted: #4d5b54;
-  --brand: #0b6b4c;
-  --brand-strong: #08543b;
-  --brand-soft: #e3f3ec;
+  --surface-strong: #eeeee8;
+  --line: #d8dbd3;
+  --muted: #55615b;
+  --brand: #0e5a43;
+  --brand-strong: #0a4533;
+  --brand-soft: #e3efe8;
   --on-brand: #ffffff;
+  --vault: #0f2e24;
+  --vault-line: #24493c;
+  --on-vault: #f3f1ea;
+  --on-vault-muted: #b9c8c0;
+  --gold: #c8a45e;
+  --gold-strong: #8a6a2a;
   --danger: #b42318;
-  --danger-soft: #fdecea;
-  --warn: #a15c00;
-  --warn-soft: #fff4e0;
+  --danger-soft: #fcebe8;
+  --warn: #8a5300;
+  --warn-soft: #fbf0dc;
 }
 
 @theme inline {
@@ -28,38 +34,60 @@
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
   --color-on-brand: var(--on-brand);
+  --color-vault: var(--vault);
+  --color-vault-line: var(--vault-line);
+  --color-on-vault: var(--on-vault);
+  --color-on-vault-muted: var(--on-vault-muted);
+  --color-gold: var(--gold);
+  --color-gold-strong: var(--gold-strong);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-plex), var(--font-plex-devanagari), system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0e1512;
-    --foreground: #e8eeea;
-    --surface: #16201c;
-    --surface-strong: #1f2b26;
-    --line: #34443d;
-    --muted: #a8b6af;
-    --brand: #3fb489;
-    --brand-strong: #5cc79f;
-    --brand-soft: #173329;
-    --on-brand: #06120d;
-    --danger: #f2827a;
-    --danger-soft: #3a1c1a;
-    --warn: #f0b45a;
-    --warn-soft: #36290f;
+    --background: #0c1411;
+    --foreground: #e9eee9;
+    --surface: #131d19;
+    --surface-strong: #1c2823;
+    --line: #2f3e37;
+    --muted: #a7b5ae;
+    --brand: #4cbf94;
+    --brand-strong: #6dd0aa;
+    --brand-soft: #16302a;
+    --on-brand: #04110c;
+    --vault: #0a221b;
+    --vault-line: #22463a;
+    --on-vault: #f3f1ea;
+    --on-vault-muted: #b9c8c0;
+    --gold: #d6b571;
+    --gold-strong: #d6b571;
+    --danger: #f2877e;
+    --danger-soft: #3a1c19;
+    --warn: #f0b862;
+    --warn-soft: #34270f;
   }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "kern";
 }
 
 :focus-visible {
   outline: 3px solid var(--brand);
   outline-offset: 2px;
+}
+
+.on-vault :focus-visible {
+  outline-color: var(--gold);
 }

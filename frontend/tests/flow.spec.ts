@@ -83,8 +83,9 @@ test("signup, upload a synthetic statement, see the claim, create a complaint an
   await page.getByLabel(/Statement file/).setInputFiles({ name: "statement.csv", mimeType: "text/csv", buffer: syntheticStatement() });
   await expect(page.getByTestId("detected-format")).toHaveText("Detected format: CSV");
   await page.getByRole("button", { name: "Upload and analyse" }).click();
-  await expect(page).toHaveURL(/\/en\/statements/);
+  await expect(page.getByRole("list", { name: "Upload progress" })).toBeVisible();
   await expect(page.getByTestId("statement-status").first()).toHaveText("Analysed", { timeout: 90_000 });
+  await expect(page.getByRole("link", { name: "See what VAPAS found" })).toBeVisible();
 
   await page.goto("/en/findings");
   await expect(page.getByRole("heading", { name: /Money owed/ })).toBeVisible({ timeout: 30_000 });

@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Page, Protected } from "@/components/shell";
-import { Button, Card, Check, ErrorMessage, errorCode, Field, Loading, Notice, PageTitle } from "@/components/ui";
+import { Button, Card, Check, EmptyState, ErrorMessage, errorCode, ErrorState, Field, Loading, Notice, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { day, money, todayIst } from "@/lib/format";
 import { useI18n } from "@/lib/i18n-client";
+import { annexRow, TAT_CIRCULAR } from "@/lib/rules";
 import { fill, pathFor } from "@/lib/text";
 import type { CaseSummary, Finding, Question, Verdict } from "@/lib/types";
 import { useLoad } from "@/lib/use-load";
@@ -139,7 +140,7 @@ function FindingCard({ finding, inCase, selected, onSelect, onChanged, onAnswere
       {claim ? (
         <div>
           <p className="text-sm text-muted">{t.findings.owed}</p>
-          <p className="text-3xl font-bold text-brand" data-testid="amount-owed">
+          <p className="text-3xl font-semibold tracking-tight text-brand tabular-nums" data-testid="amount-owed">
             {money(finding.amount_owed_paise ?? 0, lang)}
           </p>
           {finding.delay_days ? <p className="text-sm">{fill(t.findings.delay, { days: finding.delay_days })}</p> : null}
@@ -169,7 +170,7 @@ function FindingCard({ finding, inCase, selected, onSelect, onChanged, onAnswere
         {finding.rule_id ? (
           <>
             <dt className="text-muted">{t.findings.rule}</dt>
-            <dd className="break-all">{finding.rule_id}</dd>
+            <dd>{annexRow(finding) ? fill(t.home.ruleRow, { circular: TAT_CIRCULAR, row: annexRow(finding) ?? "" }) : finding.rule_id}</dd>
           </>
         ) : null}
       </dl>
@@ -245,10 +246,12 @@ function FindingList() {
     }
   }
 
-  if (data.error) return <ErrorMessage code={data.error} />;
+  if (data.error && !data.data) return <ErrorState code={data.error} onRetry={reload} />;
   if (!data.data) return <Loading />;
   const { findings, inCase } = data.data;
-  if (findings.length === 0) return <p>{t.findings.empty}</p>;
+  if (findings.length === 0) {
+    return <EmptyState title={t.home.noIssues} body={t.findings.empty} action={{ href: pathFor(lang, "/upload"), label: t.dashboard.uploadCta }} />;
+  }
   return (
     <div className="flex flex-col gap-8 pb-24">
       {polls > 0 ? <Notice>{t.findings.recomputing}</Notice> : null}
@@ -276,7 +279,7 @@ function FindingList() {
         );
       })}
       {selected.size > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface p-3">
+        <div className="fixed inset-x-0 bottom-14 z-20 border-t border-line bg-surface p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] sm:bottom-0">
           <div className="mx-auto flex max-w-3xl flex-col gap-2">
             <ErrorMessage code={error} />
             <Button type="button" onClick={createCase}>
